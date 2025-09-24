@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pemantauan Air Sawah</title>
+
+  <!-- Font & Icon -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Update existing theme variables */
+    :root[data-theme="light"] {
+      --bg-gradient: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+      --text-color: #2c3e50;
+      --card-bg: rgba(255, 255, 255, 0.9);
+      --nav-bg: rgba(255, 255, 255, 0.95);
+      --accent-color: #2196F3;
+      --secondary-color: #00C853;
+      --card-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      --table-header: rgba(33, 150, 243, 0.1);
+      --table-row-hover: rgba(33, 150, 243, 0.05);
+    }
+
+    :root[data-theme="dark"] {
+      --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      --text-color: #ecf0f1;
+      --card-bg: rgba(18, 24, 33, 0.8);
+      --nav-bg: rgba(18, 24, 33, 0.95);
+      --accent-color: #00e0ff;
+      --secondary-color: #00ff95;
+      --card-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      --table-header: rgba(0, 224, 255, 0.1);
+      --table-row-hover: rgba(0, 224, 255, 0.05);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      transition: color 0.3s, background-color 0.3s;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-color);
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 40px;
+      z-index: 999;
+    }
+
+    nav h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-color);
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 20px;
+    }
+
+    nav ul li a {
+      color: var(--text-color);
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    nav ul li a:hover {
+      color: #00e0ff;
+    }
+
+    /* Hero */
+    .hero {
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 1.5s ease-in-out;
+    }
+
+    .hero h2 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 15px;
+      background: linear-gradient(90deg, #00e0ff, #00ff95);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: #ddd;
+      margin-bottom: 25px;
+    }
+
+    .btn-primary {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 30px;
+      background: linear-gradient(45deg, #00e0ff, #00ff95);
+      color: #111;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.4s;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 20px #00e0ff;
+    }
+
+    /* Section */
+    section {
+      padding: 70px 10%;
+      animation: fadeUp 1.2s ease-in-out;
+    }
+
+    section h3 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 30px;
+      text-align: center;
+      color: var(--accent-color);
+    }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 25px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 25px;
+      text-align: center;
+      transition: 0.4s;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 0 20px #00e0ff;
+    }
+
+    /* Slider Threshold */
+    .slider-container {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    input[type=range] {
+      width: 100%;
+      margin: 15px 0;
+      accent-color: #00e0ff;
+    }
+
+    /* Chart */
+    #chartContainer {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 25px;
+      margin-top: 30px;
+      box-shadow: var(--card-shadow);
+    }
+
+    /* Tabel */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 25px;
+    }
+
+    th, td {
+      padding: 15px;
+      text-align: center;
+    }
+
+    th {
+      background: var(--table-header);
+      color: var(--text-color);
+    }
+
+    tr:nth-child(even) {
+      background: var(--card-bg);
+    }
+
+    tr:hover {
+      background: var(--table-row-hover);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: rgba(20,20,20,0.6);
+      margin-top: 50px;
+    }
+
+    /* Back to Top */
+    #backToTop {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(45deg, #00e0ff, #00ff95);
+      border: none;
+      padding: 12px 15px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+      display: none;
+      box-shadow: 0 0 15px #00e0ff;
+    }
+
+    #backToTop:hover {
+      transform: scale(1.2);
+    }
+
+    /* Animasi */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      background: none;
+      border: none;
+      padding: 8px;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    /* Notification Badge */
+    .notification {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      padding: 15px 25px;
+      border-radius: 10px;
+      background: var(--accent-color);
+      color: #fff;
+      transform: translateY(150%);
+      transition: 0.3s;
+      z-index: 1000;
+      box-shadow: var(--card-shadow);
+    }
+
+    .notification.show {
+      transform: translateY(0);
+    }
+
+    /* Export Button */
+    .export-btn {
+      padding: 10px 20px;
+      background: var(--accent-color);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 10px 0;
+      transition: 0.3s;
+    }
+
+    .export-btn:hover {
+      opacity: 0.9;
+      transform: scale(1.05);
+    }
+
+    /* Statistics Cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+    }
+
+    /* Loading Spinner */
+    .loading {
+      width: 30px;
+      height: 30px;
+      border: 3px solid var(--accent-color);
+      border-top: 3px solid transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Monitoring Styles */
+    .monitoring-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .monitoring-section {
+      padding: 2rem;
+      border-radius: 24px;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 224, 255, 0.1);
+    }
+
+    .monitoring-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .monitor-card {
+      position: relative;
+      padding: 1.5rem;
+      border-radius: 16px;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.05),
+        rgba(0, 0, 0, 0.05)
+      );
+      box-shadow: 0 4px 15px rgba(0, 224, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .monitor-card:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 8px 25px rgba(0, 224, 255, 0.2);
+    }
+
+    .monitor-card__header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .monitor-card__icon {
+      font-size: 1.5rem;
+      color: var(--accent-color);
+    }
+
+    .monitor-card__title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-color);
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .monitor-card__value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent-color);
+      margin: 0.5rem 0;
+      text-shadow: 0 0 15px rgba(0, 224, 255, 0.3);
+    }
+
+    .monitor-card__unit {
+      font-size: 1rem;
+      opacity: 0.7;
+    }
+
+    /* Modern Threshold Slider */
+    .threshold-control {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.05),
+        rgba(0, 0, 0, 0.05)
+      );
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .threshold-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .threshold-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent-color);
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent-color), var(--secondary-color));
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(0, 224, 255, 0.5);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 0 15px rgba(0, 224, 255, 0.7);
+    }
+
+    /* Threshold Actions */
+    .threshold-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .threshold-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .threshold-btn.apply {
+      background: var(--accent-color);
+      color: white;
+    }
+
+    .threshold-btn.reset {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-color);
+    }
+
+    .threshold-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 224, 255, 0.2);
+    }
+
+    @media (max-width: 768px) {
+      .monitoring-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .monitor-card__value {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav>
+    <h1> 🌾SMARTAS</h1>
+    <ul>
+      <li><a href="#monitoring">Monitoring</a></li>
+      <li><a href="#grafik">Grafik</a></li>
+      <li><a href="#tabel">Data</a></li>
+      <li><button class="theme-toggle" id="themeToggle">🌓</button></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h2>🌾 SMARTAS</h2>
+    <p style="color: var(--text-color)">Smart Monitoring Tinggi Air Sawah</p>
+    <button class="btn-primary" onclick="scrollToSection('monitoring')">Mulai Pantau</button>
+  </div>
+
+  <!-- Monitoring Section -->
+  <section id="monitoring">
+    <h3>Monitoring Real-Time</h3>
+    
+    <div class="monitoring-section">
+      <div class="monitoring-grid">
+        <!-- Ketinggian Air Card -->
+        <div class="monitor-card">
+          <div class="monitor-card__header">
+            <span class="monitor-card__icon">💧</span>
+            <span class="monitor-card__title">Ketinggian Air</span>
+          </div>
+          <div class="monitor-card__value" id="waterLevel">
+            -- <span class="monitor-card__unit">cm</span>
+          </div>
+        </div>
+
+        <!-- Status Card -->
+        <div class="monitor-card">
+          <div class="monitor-card__header">
+            <span class="monitor-card__icon">🛡️</span>
+            <span class="monitor-card__title">Status</span>
+          </div>
+          <div class="monitor-card__value" id="status">--</div>
+        </div>
+
+        <!-- Rata-rata Card -->
+        <div class="monitor-card">
+          <div class="monitor-card__header">
+            <span class="monitor-card__icon">📊</span>
+            <span class="monitor-card__title">Rata-rata Harian</span>
+          </div>
+          <div class="monitor-card__value" id="dailyAvg">
+            -- <span class="monitor-card__unit">cm</span>
+          </div>
+        </div>
+
+        <!-- Nilai Tertinggi Card -->
+        <div class="monitor-card">
+          <div class="monitor-card__header">
+            <span class="monitor-card__icon">⬆️</span>
+            <span class="monitor-card__title">Nilai Tertinggi</span>
+          </div>
+          <div class="monitor-card__value" id="maxValue">
+            -- <span class="monitor-card__unit">cm</span>
+          </div>
+        </div>
+
+        <!-- Nilai Terendah Card -->
+        <div class="monitor-card">
+          <div class="monitor-card__header">
+            <span class="monitor-card__icon">⬇️</span>
+            <span class="monitor-card__title">Nilai Terendah</span>
+          </div>
+          <div class="monitor-card__value" id="minValue">
+            -- <span class="monitor-card__unit">cm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Threshold Control -->
+      <div class="threshold-control">
+        <div class="threshold-header">
+          <span class="monitor-card__icon">⚡</span>
+          <span class="monitor-card__title">Batas Ketinggian Air</span>
+        </div>
+        <div class="threshold-value">
+          <span id="thresholdValue">50</span>
+          <span class="monitor-card__unit">cm</span>
+        </div>
+        <input type="range" min="0" max="100" value="50" id="thresholdSlider">
+        <div class="threshold-actions">
+          <button class="threshold-btn apply" id="applyThreshold">Terapkan</button>
+          <button class="threshold-btn reset" id="resetThreshold">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Grafik -->
+  <section id="grafik">
+    <h3>Grafik Ketinggian Air</h3>
+    <div id="chartContainer">
+      <canvas id="waterChart"></canvas>
+    </div>
+  </section>
+
+  <!-- Data Tabel -->
+  <section id="tabel">
+    <h3>Data Monitoring</h3>
+    <button class="export-btn" id="exportBtn">Export to Excel</button>
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Ketinggian (cm)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="dataTable">
+        <tr><td colspan="3">Menunggu data...</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2025 SMARTAS | Smart Monitoring Tinggi Air Sawah</p>
+  </footer>
+
+  <!-- Back to Top -->
+  <button id="backToTop">↑</button>
+
+  <div class="notification" id="notification">
+    <p>Notification text here</p>
+  </div>
+
+  <script>
+    // Scroll ke section
+    function scrollToSection(id) {
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Back to top
+    const backToTop = document.getElementById("backToTop");
+    window.onscroll = () => {
+        if (document.documentElement.scrollTop > 200) {
+            backToTop.style.display = "block";
+        } else {
+            backToTop.style.display = "none";
+        }
+    };
+    backToTop.onclick = () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // Initialize elements
+    const waterLevel = document.getElementById("waterLevel");
+    const status = document.getElementById("status");
+    const thresholdSlider = document.getElementById("thresholdSlider");
+    const thresholdValue = document.getElementById("thresholdValue");
+    const dataTable = document.getElementById("dataTable");
+
+    // Add this JavaScript code after the existing threshold slider code
+    let currentThreshold = 50;
+    const applyThreshold = document.getElementById('applyThreshold');
+    const resetThreshold = document.getElementById('resetThreshold');
+
+    // Update threshold value without applying
+    thresholdSlider.oninput = () => {
+        thresholdValue.textContent = thresholdSlider.value;
+    };
+
+    // Apply new threshold
+    applyThreshold.onclick = () => {
+        const newThreshold = parseInt(thresholdSlider.value);
+        currentThreshold = newThreshold;
+        
+        // Update system
+        updateSystemThreshold(newThreshold);
+        
+        // Show confirmation
+        showNotification(`✅ Batas ketinggian air diperbarui: ${newThreshold} cm`);
+        
+        // Recheck current water level against new threshold
+        const currentLevel = parseInt(waterLevel.textContent);
+        if (currentLevel >= newThreshold) {
+            showNotification('⚠️ Peringatan: Ketinggian air melebihi batas!', 5000);
+        }
+    };
+
+    // Reset threshold to default
+    resetThreshold.onclick = () => {
+        const defaultThreshold = 50;
+        thresholdSlider.value = defaultThreshold;
+        thresholdValue.textContent = defaultThreshold;
+        currentThreshold = defaultThreshold;
+        
+        // Update system
+        updateSystemThreshold(defaultThreshold);
+        
+        // Show confirmation
+        showNotification('↩️ Batas ketinggian air direset ke nilai default');
+    };
+
+    // Function to update system threshold
+    function updateSystemThreshold(value) {
+        // Update monitoring logic
+        currentThreshold = value;
+        
+        // Update chart warning line if exists
+        updateChartThreshold(value);
+        
+        // Update status checks in simulation
+        const currentLevel = parseInt(waterLevel.textContent);
+        status.textContent = currentLevel < value ? "Aman ✅" : "Waspada ⚠️";
+    }
+
+    // Initialize Chart
+    const ctx = document.getElementById("waterChart").getContext("2d");
+    const waterChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Ketinggian Air (cm)",
+                data: [],
+                borderColor: "#00e0ff",
+                backgroundColor: "rgba(0,224,255,0.3)",
+                borderWidth: 2,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // Theme Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.onclick = () => {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+    };
+
+    // Load saved theme
+    document.documentElement.setAttribute('data-theme', 
+        localStorage.getItem('theme') || 'dark'
+    );
+
+    // Notification System
+    function showNotification(message, duration = 3000) {
+        const notification = document.getElementById('notification');
+        notification.querySelector('p').textContent = message;
+        notification.classList.add('show');
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, duration);
+    }
+
+    // Export to Excel
+    document.getElementById('exportBtn').onclick = () => {
+        const table = document.querySelector('table');
+        const rows = Array.from(table.rows);
+        let csv = [];
+        
+        for (let row of rows) {
+            const cells = Array.from(row.cells);
+            csv.push(cells.map(cell => cell.textContent).join(','));
+        }
+
+        const csvContent = "data:text/csv;charset=utf-8," + csv.join('\n');
+        const link = document.createElement('a');
+        link.setAttribute('href', encodeURI(csvContent));
+        link.setAttribute('download', 'monitoring_data.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showNotification('Data berhasil diexport!');
+    };
+
+    // Update Statistics
+    function updateStats(newValue) {
+        const values = waterChart.data.datasets[0].data;
+        const avg = values.reduce((a,b) => a + b, 0) / values.length;
+        const max = Math.max(...values);
+        const min = Math.min(...values);
+
+        document.getElementById('dailyAvg').textContent = `${avg.toFixed(1)} cm`;
+        document.getElementById('maxValue').textContent = `${max} cm`;
+        document.getElementById('minValue').textContent = `${min} cm`;
+    }
+
+    // Simulation data generator
+    function generateRandomData() {
+        // Generate random water level between 10-90 cm
+        return Math.floor(Math.random() * (90 - 10 + 1)) + 10;
+    }
+
+    // Simulated data update function
+    async function updateSimulatedData() {
+        try {
+            const tinggi = generateRandomData();
+            const waktu = new Date().toLocaleTimeString();
+
+            // Update UI
+            waterLevel.textContent = tinggi + " cm";
+            status.textContent = tinggi < currentThreshold ? "Aman ✅" : "Waspada ⚠️";
+            
+            // Update chart
+            waterChart.data.labels.push(waktu);
+            waterChart.data.datasets[0].data.push(tinggi);
+            if (waterChart.data.labels.length > 10) {
+                waterChart.data.labels.shift();
+                waterChart.data.datasets[0].data.shift();
+            }
+            waterChart.update();
+
+            // Update table
+            const newRow = `<tr><td>${waktu}</td><td>${tinggi}</td><td>${status.textContent}</td></tr>`;
+            dataTable.innerHTML = newRow + dataTable.innerHTML;
+
+            // Update statistics
+            updateStats(tinggi);
+
+            // Show notification if exceeds threshold
+            if (tinggi >= parseInt(thresholdSlider.value)) {
+                showNotification('⚠️ Ketinggian air melebihi batas!');
+            }
+
+        } catch (err) {
+            console.error("Error dalam simulasi:", err);
+        }
+    }
+
+    // Start simulation with 15-second interval
+    setInterval(updateSimulatedData, 15000);
+
+    // Initial update
+    updateSimulatedData();
+  </script>
+</body>
+</html>
